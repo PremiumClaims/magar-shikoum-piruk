@@ -1,33 +1,36 @@
 # Code Graph — `magar-shikoum-piruk.html`
 
-Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,446 lines / ~394 KB.
-No build step, no modules. ~83% of the file is static price data.
+Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,898 lines / ~674 KB.
+No build step, no modules, no network requests (React and the Heebo font are embedded).
+Most of the file is static price data (~8,700 lines) plus the embedded React builds (~300 lines, minified).
 
 ## 1. File layout
 
-_Line numbers refer to the file as first uploaded; the fixes below have shifted them._
+_Line numbers refreshed 2026-12-18 against commit `dbdc44f`._
 
 | Lines | Block | Role |
 |---|---|---|
-| 7–8 | React / ReactDOM 18.2 UMD — embedded in the file (MIT) | Runtime dependency; no internet needed |
-| 13–15 | Hook aliases | `useState`, `useMemo`, `useEffect`, `useRef` |
-| 21–8731 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
-| 8732 | ~~`VAT = 0.18`~~ | Removed; VAT comes only from `proj.vatRate` |
-| 8733–8740 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
-| 8742–8767 | `CAT_LETTERS` | Chapter letter (א…מב) — all 42 chapters |
-| 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
-| 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — all 42 |
-| 8812–8850 | `CAT_REFS` | Chapter → related chapters (142 edges) — all 42 |
-| ~8855 | `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage` |
-| 8872–10313 | `App` | Main component, 3 tabs |
-| 10314–10444 | `AddForm` | Modal form: qty / price / zone / notes |
-| 10445 | `createRoot(#root).render(App)` | Entry point |
+| 9–53 | `@font-face` ×5 — Heebo WOFF2 subsets, embedded (OFL 1.1) | UI font; works offline |
+| 55–87 | React 18.2.0 UMD — embedded (MIT) | Runtime dependency |
+| 89–357 | ReactDOM 18.2.0 UMD — embedded (MIT) | Runtime dependency |
+| 363 | Hook aliases | `useState`, `useMemo`, `useEffect`, `useRef` |
+| 370–9080 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
+| 9081–9089 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
+| 9090–9133 | `CAT_LETTERS` | Chapter letter (א…מב) — all 42 chapters |
+| 9134–9143 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
+| 9144–9189 | `CAT_SHORT` | Short labels for cross-ref chips — all 42 |
+| 9190–~9235 | `CAT_REFS` | Chapter → related chapters (142 edges) — all 42 |
+| 9240–9273 | `LS_PREFIX`, `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage`; `save` reports failure |
+| 9274–9290 | `newSpecId`, `dedupeSpecIds` | Collision-free row ids; repairs older saved bills |
+| 9291–10762 | `App` | Main component, 3 tabs; `worksBase` / `rowAmt` for `%` rows |
+| 10763–10895 | `AddForm` | Modal form: qty / price / zone / notes; VAT preview uses `vatRate` |
+| 10896 | `createRoot(#root).render(App)` | Entry point |
 
 ## 2. Dependency graph
 
 ```mermaid
 flowchart TD
-  CDN[React 18 UMD - embedded] --> ENTRY[createRoot.render App]
+  CDN[React 18 UMD + Heebo - embedded] --> ENTRY[createRoot.render App]
   ENTRY --> APP[App]
 
   subgraph DATA[Static data layer]
@@ -42,7 +45,11 @@ flowchart TD
 
   subgraph STORE[Persistence]
     LOAD[load key,def] --> WS[(window.storage)]
+    LOAD --> LS[(localStorage)]
     SAVE[save key,val] --> WS
+    SAVE --> LS
+    SAVE -- fails --> WARN[red warning bar]
+    IDS[newSpecId / dedupeSpecIds]
   end
 
   subgraph STATE[App state]
@@ -55,13 +62,15 @@ flowchart TD
 
   APP --> STATE
   APP -- mount --> LOAD
+  LOAD --> IDS
+  IDS --> S3
   S3 -- effect --> SAVE
   S4 -- effect --> SAVE
 
   S2 --> FILT[filtered useMemo]
   DB --> FILT
   S3 --> GRP[grouped useMemo by cat]
-  S3 --> TOT[totalBefore -> vatAmt -> minus deductible -> totalAfter]
+  S3 --> TOT[worksBase + pct rows -> totalBefore -> vatAmt -> minus deductible -> max 0 -> totalAfter]
   S4 --> TOT
 
   FILT --> TDB[Tab DB: price table]
@@ -90,7 +99,7 @@ flowchart TD
 DB_ITEMS ─filter/sort─► DB tab ─► AddForm(qty, price=pRef, zone, notes)
      └────────────────────────────────► addToSpec ─► specRows ─► window.storage
 specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► print / PDF
-Σ qty×unitPrice → + VAT(proj.vatRate) → − deductible → totalAfter
+Σ rowAmt (qty×unitPrice; %-rows = worksBase×qty×price/100) → + VAT(proj.vatRate) → − deductible → max(0, …) = totalAfter
 ```
 
 ## 4. Data profile
