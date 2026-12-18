@@ -14,8 +14,8 @@ No build step, no modules. ~83% of the file is static price data.
 | 8733–8740 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
 | 8742–8767 | `CAT_LETTERS` | Chapter letter (א…מב) — all 42 chapters |
 | 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
-| 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — 30 of 42 |
-| 8812–8850 | `CAT_REFS` | Chapter → related chapters (115 edges) — 37 of 42 |
+| 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — all 42 |
+| 8812–8850 | `CAT_REFS` | Chapter → related chapters (142 edges) — all 42 |
 | ~8855 | `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage` |
 | 8872–10313 | `App` | Main component, 3 tabs |
 | 10314–10444 | `AddForm` | Modal form: qty / price / zone / notes |
@@ -105,7 +105,7 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 | 1 | ~~High~~ **Fixed** | `NZ-008` (management & supervision) has unit `%`, pRef 5, but totals compute `qty × unitPrice` | Adding it yields **₪5**, not 5% of works — supervision fee silently understated |
 | 2 | ~~High~~ **Fixed** | 18 of 42 chapters have no entry in `CAT_LETTERS` (all water-damage, "לפי מידה", roofing, carpentry, careful dismantling chapters) | Spec and printed report show chapter **"?"** and row refs **"?-1"** — unacceptable in a formal loss-assessment document |
 | 3 | ~~Medium~~ **Fixed** | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
-| 4 | Medium | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
+| 4 | ~~Medium~~ **Fixed** | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
 | 5 | Low | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
 | 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
 | 7 | Low | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
@@ -118,3 +118,4 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - Checked in headless Chromium: 10 m² × ₪215 + 2 × ₪1,000 + NZ-008 at 5% → NZ-008 = ₪208 (5% of ₪4,150), subtotal ₪4,358, VAT ₪784, less ₪800 deductible → ₪4,342. No "?" chapter labels; no page errors.
 - **#3** — `load` reads `window.storage` first, then `localStorage` (keys prefixed `magar-shikoum-piruk:`). `save` writes to both and returns whether either succeeded; if neither did, `App` shows a red, non-printing warning bar telling the user to export the report before leaving. Checked: (a) plain browser, no `window.storage`: the bill survives a reload; (b) artifact runtime: still saves to `window.storage`; (c) both stores failing: the warning appears. No page errors.
 - **#9 (deductible exceeds damage)** — the claim total is now `max(0, works + VAT − deductible)`. When the deductible is larger, the spec tab and the printed report show ₪0 with the note "סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום". Checked: ₪200 + VAT − ₪800 → 0 with note; 10 m² × ₪215 + VAT − ₪800 → ₪1,737, no note.
+- **#4** — Short labels added for the 12 missing chapters (e.g. ייבוש ורטיבות, נזקי מים – גמרים, סיכוך גג). Related chapters added for the 5 water-damage chapters, following the water-loss sequence: drying → mould → walls / finishes → plumbing completions → replacement of damaged components. Links were also added so that every chapter is referred to by at least one other; 8 of these were added (3 new chapters, 3 water chapters, 2 original chapters that never had incoming links). The map now has 142 links (was 115), with no dangling or self-references. Checked: the page renders the new chips with no errors.
