@@ -8870,18 +8870,37 @@ const CAT_REFS = {
 // ════════════════════════════════════════════════════════════
 //  STORAGE HELPERS
 // ════════════════════════════════════════════════════════════
+// Primary: window.storage (Claude artifact runtime). Fallback: browser localStorage,
+// so the spec survives a refresh when the file is opened directly in a browser.
+const LS_PREFIX = "magar-shikoum-piruk:";
 async function load(key, def) {
   try {
-    const r = await window.storage.get(key);
-    return r ? JSON.parse(r.value) : def;
-  } catch {
-    return def;
-  }
-}
-async function save(key, val) {
-  try {
-    await window.storage.set(key, JSON.stringify(val));
+    if (window.storage) {
+      const r = await window.storage.get(key);
+      if (r) return JSON.parse(r.value);
+    }
   } catch {}
+  try {
+    const v = window.localStorage.getItem(LS_PREFIX + key);
+    if (v !== null) return JSON.parse(v);
+  } catch {}
+  return def;
+}
+// Returns true if the value was stored in at least one place.
+async function save(key, val) {
+  const json = JSON.stringify(val);
+  let ok = false;
+  try {
+    if (window.storage) {
+      await window.storage.set(key, json);
+      ok = true;
+    }
+  } catch {}
+  try {
+    window.localStorage.setItem(LS_PREFIX + key, json);
+    ok = true;
+  } catch {}
+  return ok;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -8914,6 +8933,7 @@ function App() {
     title: "מפרט עבודות וכתב כמויות – פירוק"
   });
   const [ready, setReady] = useState(false);
+  const [saveFailed, setSaveFailed] = useState({});
   const printRef = useRef();
 
   // load on mount
@@ -8928,10 +8948,10 @@ function App() {
   }, []);
   // auto-save
   useEffect(() => {
-    if (ready) save("spec-rows", specRows);
+    if (ready) save("spec-rows", specRows).then(ok => setSaveFailed(f => ({ ...f, rows: !ok })));
   }, [specRows, ready]);
   useEffect(() => {
-    if (ready) save("project-details", proj);
+    if (ready) save("project-details", proj).then(ok => setSaveFailed(f => ({ ...f, proj: !ok })));
   }, [proj, ready]);
 
   // ── DB filter ──
@@ -9237,7 +9257,18 @@ function App() {
       color: "#5ABF5A",
       fontWeight: 700
     }
-  }, "\u05E1\u05D4\"\u05DB (\u05DC\u05DC\u05D0 \u05DE\u05E2\"\u05DE): ", fmt(totalBefore)))), tab === "db" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, "\u05E1\u05D4\"\u05DB (\u05DC\u05DC\u05D0 \u05DE\u05E2\"\u05DE): ", fmt(totalBefore)))), (saveFailed.rows || saveFailed.proj) && /*#__PURE__*/React.createElement("div", {
+    className: "no-print",
+    role: "alert",
+    style: {
+      background: "#5A1A1A",
+      color: "#FFE0E0",
+      border: "1px solid #A33",
+      padding: "10px 16px",
+      fontSize: 13,
+      fontWeight: 700
+    }
+  }, "\u26A0 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05E0\u05DB\u05E9\u05DC\u05D4 \u2013 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DC\u05D0 \u05D9\u05D9\u05E9\u05DE\u05E8\u05D5 \u05DC\u05D0\u05D7\u05E8 \u05E8\u05E2\u05E0\u05D5\u05DF \u05D0\u05D5 \u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05D3\u05E3. \u05D4\u05E4\u05D9\u05E7\u05D5 \u05D3\u05D5\u05D7 / PDF \u05DC\u05E4\u05E0\u05D9 \u05D9\u05E6\u05D9\u05D0\u05D4."), tab === "db" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#0A1E0A",
       borderBottom: "2px solid #2A4A2A",

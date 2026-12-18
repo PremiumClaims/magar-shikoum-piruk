@@ -16,7 +16,7 @@ No build step, no modules. ~83% of the file is static price data.
 | 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
 | 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — 30 of 42 |
 | 8812–8850 | `CAT_REFS` | Chapter → related chapters (115 edges) — 37 of 42 |
-| 8855–8869 | `load` / `save` | Persistence via `window.storage` (Claude artifact API) |
+| ~8855 | `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage` |
 | 8872–10313 | `App` | Main component, 3 tabs |
 | 10314–10444 | `AddForm` | Modal form: qty / price / zone / notes |
 | 10445 | `createRoot(#root).render(App)` | Entry point |
@@ -104,7 +104,7 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 |---|---|---|---|
 | 1 | ~~High~~ **Fixed** | `NZ-008` (management & supervision) has unit `%`, pRef 5, but totals compute `qty × unitPrice` | Adding it yields **₪5**, not 5% of works — supervision fee silently understated |
 | 2 | ~~High~~ **Fixed** | 18 of 42 chapters have no entry in `CAT_LETTERS` (all water-damage, "לפי מידה", roofing, carpentry, careful dismantling chapters) | Spec and printed report show chapter **"?"** and row refs **"?-1"** — unacceptable in a formal loss-assessment document |
-| 3 | Medium | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
+| 3 | ~~Medium~~ **Fixed** | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
 | 4 | Medium | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
 | 5 | Low | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
 | 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
@@ -116,3 +116,5 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - **#1** — `App` now computes `worksBase` (sum of all non-`%` rows, before VAT) and `rowAmt(row)`; a row with unit `%` is priced as `worksBase × qty × unitPrice / 100`. Used in the row totals, chapter subtotals and grand total of both the spec and report tabs. The report shows the rate as `5%`; `AddForm` shows "% of works – calculated in the bill" in place of a ₪ amount.
 - **#2** — The 18 missing chapters get letters כה … מב in database order (e.g. חיפויים, גינון ומומחים = לח, סיכוך גג ומבנה = מב).
 - Checked in headless Chromium: 10 m² × ₪215 + 2 × ₪1,000 + NZ-008 at 5% → NZ-008 = ₪208 (5% of ₪4,150), subtotal ₪4,358, VAT ₪784, less ₪800 deductible → ₪4,342. No "?" chapter labels; no page errors.
+- **#3** — `load` reads `window.storage` first, then `localStorage` (keys prefixed `magar-shikoum-piruk:`). `save` writes to both and returns whether either succeeded; if neither did, `App` shows a red, non-printing warning bar telling the user to export the report before leaving. Checked: (a) plain browser, no `window.storage`: the bill survives a reload; (b) artifact runtime: still saves to `window.storage`; (c) both stores failing: the warning appears. No page errors.
+- **New observation (not fixed):** when the deductible exceeds the damages, the total claim shows as negative (e.g. ₪200 + VAT − ₪800 = −₪564). It should probably be floored at ₪0.
