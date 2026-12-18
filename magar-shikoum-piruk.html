@@ -9312,6 +9312,7 @@ function App() {
     appraiser: "",
     deductible: 800,
     vatRate: 18,
+    vatRegistered: false,
     title: "מפרט עבודות וכתב כמויות – פירוק"
   });
   const [ready, setReady] = useState(false);
@@ -9401,7 +9402,10 @@ function App() {
   const worksBase = specRows.reduce((s, r) => r.unit === "%" ? s : s + r.qty * r.unitPrice, 0);
   const rowAmt = r => r.unit === "%" ? worksBase * r.qty * r.unitPrice / 100 : r.qty * r.unitPrice;
   const totalBefore = specRows.reduce((s, r) => s + rowAmt(r), 0);
-  const vatAmt = totalBefore * (proj.vatRate / 100);
+  // a VAT-registered insured reclaims input VAT, so the claim is settled net of VAT
+  const vatReg = !!proj.vatRegistered;
+  const vatTag = vatReg ? `ללא מע"מ` : `כולל מע"מ`;
+  const vatAmt = vatReg ? 0 : totalBefore * (proj.vatRate / 100);
   const ded = parseFloat(proj.deductible) || 0;
   // a claim cannot be negative: if the deductible exceeds the damage, nothing is payable
   const totalNet = totalBefore + vatAmt - ded;
@@ -10140,7 +10144,24 @@ function App() {
     } : {
       width: "100%"
     }
-  }))))), /*#__PURE__*/React.createElement("div", {
+  })))), /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 12,
+      fontSize: 12,
+      color: "#9EC99E",
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: vatReg,
+    onChange: e => setProj(p => ({
+      ...p,
+      vatRegistered: e.target.checked
+    }))
+  }), `המבוטח עוסק מורשה (רשאי לקזז מע"מ תשומות) – תגמולי הביטוח יחושבו ללא מע"מ`)), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8,
@@ -10374,13 +10395,13 @@ function App() {
     style: {
       color: "#9EC99E"
     }
-  }, "\u05DE\u05E2\"\u05DE ", proj.vatRate, "%:"), /*#__PURE__*/React.createElement("span", {
+  }, vatReg ? `מע"מ – לא משולם (עוסק מורשה):` : `מע"מ ${proj.vatRate}%:`), /*#__PURE__*/React.createElement("span", {
     style: {
       fontWeight: 700,
       textAlign: "left",
       color: "#E8F5E8"
     }
-  }, fmt(vatAmt)), /*#__PURE__*/React.createElement("span", {
+  }, vatReg ? "—" : fmt(vatAmt)), /*#__PURE__*/React.createElement("span", {
     style: {
       color: "#9EC99E"
     }
@@ -10416,7 +10437,7 @@ function App() {
       fontSize: 12,
       fontWeight: 600
     }
-  }, `סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`)))), tab === "report" && /*#__PURE__*/React.createElement("div", {
+  }, `סכום הנזק (${vatTag}) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`)))), tab === "report" && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "20px 28px"
     }
@@ -10486,7 +10507,7 @@ function App() {
       borderRadius: 3,
       border: "1px solid #ddd"
     }
-  }, proj.insured && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05DE\u05D1\u05D5\u05D8\u05D7:"), " ", proj.insured), proj.insuredId && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA.\u05D6.:"), " ", proj.insuredId), proj.insurer && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05D7\u05D1\u05E8\u05EA \u05D1\u05D9\u05D8\u05D5\u05D7:"), " ", proj.insurer), proj.policy && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05E4\u05D5\u05DC\u05D9\u05E1\u05D4:"), " ", proj.policy), proj.claim && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA\u05D1\u05D9\u05E2\u05D4:"), " ", proj.claim), proj.date && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA\u05D0\u05E8\u05D9\u05DA:"), " ", proj.date), proj.appraiser && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05E9\u05DE\u05D0\u05D9:"), " ", proj.appraiser), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05DE\u05D7\u05D9\u05E8\u05D9\u05DD \u05DC\u05DC\u05D0 \u05DE\u05E2\"\u05DE"), " | \u05DE\u05E2\"\u05DE: ", proj.vatRate, "% | \u05D4.\u05E2.: ", fmt(ded))), specRows.length === 0 ? /*#__PURE__*/React.createElement("div", {
+  }, proj.insured && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05DE\u05D1\u05D5\u05D8\u05D7:"), " ", proj.insured), proj.insuredId && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA.\u05D6.:"), " ", proj.insuredId), proj.insurer && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05D7\u05D1\u05E8\u05EA \u05D1\u05D9\u05D8\u05D5\u05D7:"), " ", proj.insurer), proj.policy && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05E4\u05D5\u05DC\u05D9\u05E1\u05D4:"), " ", proj.policy), proj.claim && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA\u05D1\u05D9\u05E2\u05D4:"), " ", proj.claim), proj.date && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05EA\u05D0\u05E8\u05D9\u05DA:"), " ", proj.date), proj.appraiser && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05E9\u05DE\u05D0\u05D9:"), " ", proj.appraiser), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "\u05DE\u05D7\u05D9\u05E8\u05D9\u05DD \u05DC\u05DC\u05D0 \u05DE\u05E2\"\u05DE"), " | \u05DE\u05E2\"\u05DE: ", vatReg ? `לא משולם – מבוטח עוסק מורשה` : proj.vatRate + "%", " | \u05D4.\u05E2.: ", fmt(ded))), specRows.length === 0 ? /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
       padding: "40px",
@@ -10620,8 +10641,8 @@ function App() {
     val: fmtN(totalBefore),
     bold: false
   }, {
-    label: `מע"מ ${proj.vatRate}%`,
-    val: fmtN(vatAmt),
+    label: vatReg ? `מע"מ ${proj.vatRate}% – לא משולם (המבוטח עוסק מורשה)` : `מע"מ ${proj.vatRate}%`,
+    val: vatReg ? "—" : fmtN(vatAmt),
     bold: false
   }, {
     label: `בניכוי השתתפות עצמית`,
@@ -10629,11 +10650,11 @@ function App() {
     bold: false,
     red: true
   }, {
-    label: "סה\"כ דרישת פיצוי כולל מע\"מ",
+    label: `סה"כ דרישת פיצוי ${vatTag}`,
     val: fmtN(totalAfter),
     bold: true
   }].concat(belowDed ? [{
-    label: `סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`,
+    label: `סכום הנזק (${vatTag}) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`,
     val: "—",
     bold: false,
     red: true
@@ -10663,7 +10684,7 @@ function App() {
       fontSize: bold ? 15 : 12,
       color: red ? "#AA3333" : bold ? "#1A5A1A" : "#111"
     }
-  }, val))))), ded > 0 && /*#__PURE__*/React.createElement("div", {
+  }, val))))), (ded > 0 || vatReg) && /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 360,
       marginRight: "auto",
@@ -10672,7 +10693,7 @@ function App() {
       color: "#444",
       lineHeight: 1.6
     }
-  }, `ההשתתפות העצמית מנוכה מסכום הנזק כולל מע"מ.`)), /*#__PURE__*/React.createElement("div", {
+  }, vatReg ? `המבוטח עוסק מורשה – תגמולי הביטוח מחושבים ללא מע"מ` + (ded > 0 ? `, וההשתתפות העצמית מנוכה מסכום הנזק ללא מע"מ.` : `.`) : `ההשתתפות העצמית מנוכה מסכום הנזק כולל מע"מ.`)), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 24,
       borderTop: "1px solid #ddd",
@@ -10766,14 +10787,16 @@ function App() {
     item: addModal,
     onAdd: addToSpec,
     onCancel: () => setAddModal(null),
-    vatRate: proj.vatRate
+    vatRate: proj.vatRate,
+    vatRegistered: vatReg
   }))));
 }
 function AddForm({
   item,
   onAdd,
   onCancel,
-  vatRate
+  vatRate,
+  vatRegistered
 }) {
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState(item.pRef);
@@ -10882,7 +10905,7 @@ function AddForm({
       color: "#4A7A4A",
       fontSize: 10
     }
-  }, isPct ? "\u05DE\u05D7\u05D5\u05E9\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA" : "+ \u05DE\u05E2\"\u05DE: " + Math.round(total * (1 + (parseFloat(vatRate) || 0) / 100)).toLocaleString() + " \u20AA"))), /*#__PURE__*/React.createElement("div", {
+  }, isPct ? "\u05DE\u05D7\u05D5\u05E9\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA" : vatRegistered ? `עוסק מורשה – ללא מע"מ` : "+ \u05DE\u05E2\"\u05DE: " + Math.round(total * (1 + (parseFloat(vatRate) || 0) / 100)).toLocaleString() + " \u20AA"))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8

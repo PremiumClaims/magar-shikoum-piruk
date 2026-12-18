@@ -1,6 +1,6 @@
 # Code Graph — `magar-shikoum-piruk.html`
 
-Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,907 lines / ~674 KB.
+Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,929 lines / ~674 KB.
 No build step, no modules, no network requests (React and the Heebo font are embedded).
 Most of the file is static price data (~8,700 lines) plus the embedded React builds (~300 lines, minified).
 
@@ -22,9 +22,9 @@ _Line numbers refreshed 2026-12-18 against commit `dbdc44f`._
 | 9190–~9235 | `CAT_REFS` | Chapter → related chapters (142 edges) — all 42 |
 | 9240–9273 | `LS_PREFIX`, `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage`; `save` reports failure |
 | 9274–9290 | `newSpecId`, `dedupeSpecIds` | Collision-free row ids; repairs older saved bills |
-| 9291–10771 | `App` | Main component, 3 tabs; `worksBase` / `rowAmt` for `%` rows |
-| 10772–10904 | `AddForm` | Modal form: qty / price / zone / notes; VAT preview uses `vatRate` |
-| 10905 | `createRoot(#root).render(App)` | Entry point |
+| 9291–10793 | `App` | Main component, 3 tabs; `worksBase` / `rowAmt` for `%` rows; `vatReg` / `vatTag` for VAT-registered insureds |
+| 10794–10927 | `AddForm` | Modal form: qty / price / zone / notes; VAT preview uses `vatRate` / `vatRegistered` |
+| 10928 | `createRoot(#root).render(App)` | Entry point |
 
 ## 2. Dependency graph
 
@@ -56,7 +56,7 @@ flowchart TD
     S1[tab: db / spec / report]
     S2[search, cat, subCat, sortK, sortD]
     S3[specRows]
-    S4[proj header]
+    S4[proj header + vatRegistered]
     S5[addModal, editIdx, ready]
   end
 
@@ -70,7 +70,7 @@ flowchart TD
   S2 --> FILT[filtered useMemo]
   DB --> FILT
   S3 --> GRP[grouped useMemo by cat]
-  S3 --> TOT[worksBase + pct rows -> totalBefore -> vatAmt -> minus deductible -> max 0 -> totalAfter]
+  S3 --> TOT[worksBase + pct rows -> totalBefore -> vatAmt, 0 if vatRegistered -> minus deductible -> max 0 -> totalAfter]
   S4 --> TOT
 
   FILT --> TDB[Tab DB: price table]
@@ -99,7 +99,7 @@ flowchart TD
 DB_ITEMS ─filter/sort─► DB tab ─► AddForm(qty, price=pRef, zone, notes)
      └────────────────────────────────► addToSpec ─► specRows ─► window.storage
 specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► print / PDF
-Σ rowAmt (qty×unitPrice; %-rows = worksBase×qty×price/100) → + VAT(proj.vatRate) → − deductible → max(0, …) = totalAfter
+Σ rowAmt (qty×unitPrice; %-rows = worksBase×qty×price/100) → + VAT(proj.vatRate; nil if insured is VAT-registered) → − deductible → max(0, …) = totalAfter
 ```
 
 ## 4. Data profile
@@ -135,3 +135,4 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - **#5** — New rows get their id from `newSpecId()`: `crypto.randomUUID()` where available, otherwise time + a running counter + a random suffix. On load, `dedupeSpecIds()` gives a fresh id to any saved row whose id is missing or duplicated, which repairs bills saved by earlier versions. Checked with both generators: two saved rows sharing an id → deleting one leaves the other; two rows created in the same instant → distinct ids. On the previous version the same test deleted both rows and gave both new rows the same id.
 - **#6** — Removed the unused `const VAT = 0.18`; the header comment now reads "602 סעיפים, 42 פרקים". While doing so, the add-item form's VAT preview was found to use a fixed 18% (`× 1.18`). It now uses the project's VAT rate (`vatRate` passed from `App`). Checked: ₪200 item → preview ₪236 at 18%, ₪234 at 17%.
 - **#8** — Below the totals table, the printed report now states "ההשתתפות העצמית מנוכה מסכום הנזק כולל מע\"מ." whenever a deductible is entered (hidden when it is ₪0). The calculation is unchanged. Checked in headless Chromium: deductible ₪800 and ₪100,000 → line shown; ₪0 → line hidden; no page errors.
+- **VAT-registered insured (follow-up to #8)** — New project setting `vatRegistered` (checkbox under the project details, default off; projects saved earlier load as off). When on, the insured is treated as able to reclaim input VAT: VAT is not added, so the deductible comes off the amount before VAT and the claim is stated net of VAT. The spec tab, the printed report (header line, VAT row shown as "לא משולם", total labelled "ללא מע\"מ", the explanation line and the deductible-exceeds-loss note) and the add-item preview all follow the setting. Checked in headless Chromium with a ₪200 item: not registered, deductible ₪800 → ₪0 with note (as before); registered, ₪800 → ₪0, note reads "ללא מע\"מ"; registered, ₪100 → ₪100; registered, ₪0 → ₪200, the line reads only "…מחושבים ללא מע\"מ."; the setting survives a reload; no page errors.
