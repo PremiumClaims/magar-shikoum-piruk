@@ -1,6 +1,6 @@
 # Code Graph — `magar-shikoum-piruk.html`
 
-Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,898 lines / ~674 KB.
+Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,907 lines / ~674 KB.
 No build step, no modules, no network requests (React and the Heebo font are embedded).
 Most of the file is static price data (~8,700 lines) plus the embedded React builds (~300 lines, minified).
 
@@ -22,9 +22,9 @@ _Line numbers refreshed 2026-12-18 against commit `dbdc44f`._
 | 9190–~9235 | `CAT_REFS` | Chapter → related chapters (142 edges) — all 42 |
 | 9240–9273 | `LS_PREFIX`, `load` / `save` | Persistence: `window.storage` (Claude artifact API), fallback `localStorage`; `save` reports failure |
 | 9274–9290 | `newSpecId`, `dedupeSpecIds` | Collision-free row ids; repairs older saved bills |
-| 9291–10762 | `App` | Main component, 3 tabs; `worksBase` / `rowAmt` for `%` rows |
-| 10763–10895 | `AddForm` | Modal form: qty / price / zone / notes; VAT preview uses `vatRate` |
-| 10896 | `createRoot(#root).render(App)` | Entry point |
+| 9291–10771 | `App` | Main component, 3 tabs; `worksBase` / `rowAmt` for `%` rows |
+| 10772–10904 | `AddForm` | Modal form: qty / price / zone / notes; VAT preview uses `vatRate` |
+| 10905 | `createRoot(#root).render(App)` | Entry point |
 
 ## 2. Dependency graph
 
