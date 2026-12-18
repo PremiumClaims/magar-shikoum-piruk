@@ -5,9 +5,11 @@ No build step, no modules. ~83% of the file is static price data.
 
 ## 1. File layout
 
+_Line numbers refer to the file as first uploaded; the fixes below have shifted them._
+
 | Lines | Block | Role |
 |---|---|---|
-| 7–8 | React / ReactDOM 18.2 UMD (cdnjs) | Runtime dependency (needs internet) |
+| 7–8 | React / ReactDOM 18.2 UMD — embedded in the file (MIT) | Runtime dependency; no internet needed |
 | 13–15 | Hook aliases | `useState`, `useMemo`, `useEffect`, `useRef` |
 | 21–8731 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
 | 8732 | `VAT = 0.18` | Declared, **unused** (app uses `proj.vatRate`) |
@@ -25,7 +27,7 @@ No build step, no modules. ~83% of the file is static price data.
 
 ```mermaid
 flowchart TD
-  CDN[React 18 UMD - cdnjs] --> ENTRY[createRoot.render App]
+  CDN[React 18 UMD - embedded] --> ENTRY[createRoot.render App]
   ENTRY --> APP[App]
 
   subgraph DATA[Static data layer]
@@ -108,7 +110,7 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 | 4 | ~~Medium~~ **Fixed** | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
 | 5 | Low | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
 | 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
-| 7 | Low | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
+| 7 | ~~Low~~ **Fixed** | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
 | 8 | Note | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
 
 ### Fix log
@@ -119,3 +121,4 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - **#3** — `load` reads `window.storage` first, then `localStorage` (keys prefixed `magar-shikoum-piruk:`). `save` writes to both and returns whether either succeeded; if neither did, `App` shows a red, non-printing warning bar telling the user to export the report before leaving. Checked: (a) plain browser, no `window.storage`: the bill survives a reload; (b) artifact runtime: still saves to `window.storage`; (c) both stores failing: the warning appears. No page errors.
 - **#9 (deductible exceeds damage)** — the claim total is now `max(0, works + VAT − deductible)`. When the deductible is larger, the spec tab and the printed report show ₪0 with the note "סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום". Checked: ₪200 + VAT − ₪800 → 0 with note; 10 m² × ₪215 + VAT − ₪800 → ₪1,737, no note.
 - **#4** — Short labels added for the 12 missing chapters (e.g. ייבוש ורטיבות, נזקי מים – גמרים, סיכוך גג). Related chapters added for the 5 water-damage chapters, following the water-loss sequence: drying → mould → walls / finishes → plumbing completions → replacement of damaged components. Links were also added so that every chapter is referred to by at least one other; 8 of these were added (3 new chapters, 3 water chapters, 2 original chapters that never had incoming links). The map now has 142 links (was 115), with no dangling or self-references. Checked: the page renders the new chips with no errors.
+- **#7** — React 18.2.0 and ReactDOM 18.2.0 production builds (MIT, licence headers kept) are now embedded in the HTML instead of loaded from cdnjs. They are the npm-published builds, checked against the registry checksum. The file grows from ~394 KB to ~543 KB. Checked with the browser fully offline: the app renders, adds an item, keeps it across a reload and produces the report with no errors. Only the Google web fonts (Heebo / Rubik) still need internet; offline the text falls back to the system font.
