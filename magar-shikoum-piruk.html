@@ -9269,6 +9269,23 @@ async function save(key, val) {
   return ok;
 }
 
+// Unique id for a bill-of-quantities row. Date.now() alone collides when two
+// rows are created in the same millisecond (edit/delete would then hit both).
+let specSeq = 0;
+function newSpecId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+  return Date.now().toString(36) + "-" + (specSeq++).toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+// Give any duplicate or missing ids in saved rows a fresh id (repairs data saved by older versions).
+function dedupeSpecIds(rows) {
+  const seen = new Set();
+  return rows.map(r => {
+    if (!r.specId || seen.has(r.specId)) r = { ...r, specId: newSpecId() };
+    seen.add(r.specId);
+    return r;
+  });
+}
+
 // ════════════════════════════════════════════════════════════
 //  MAIN COMPONENT
 // ════════════════════════════════════════════════════════════
@@ -9307,7 +9324,7 @@ function App() {
     (async () => {
       const rows = await load("spec-rows", []);
       const p = await load("project-details", proj);
-      setSpecRows(rows);
+      setSpecRows(Array.isArray(rows) ? dedupeSpecIds(rows) : []);
       setProj(p);
       setReady(true);
     })();
@@ -9340,7 +9357,7 @@ function App() {
   // ── spec helpers ──
   const addToSpec = (item, qty, unitPrice) => {
     const row = {
-      specId: Date.now() + "",
+      specId: newSpecId(),
       id: item.id,
       cat: item.cat,
       sub: item.sub,
@@ -9362,7 +9379,7 @@ function App() {
   const removeRow = specId => setSpecRows(r => r.filter(row => row.specId !== specId));
   const addCustomRow = () => {
     const row = {
-      specId: Date.now() + "",
+      specId: newSpecId(),
       id: "מותאם",
       cat: "מותאם",
       sub: "",
