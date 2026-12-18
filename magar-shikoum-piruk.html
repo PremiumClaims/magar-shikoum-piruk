@@ -9021,7 +9021,10 @@ function App() {
   const totalBefore = specRows.reduce((s, r) => s + rowAmt(r), 0);
   const vatAmt = totalBefore * (proj.vatRate / 100);
   const ded = parseFloat(proj.deductible) || 0;
-  const totalAfter = totalBefore + vatAmt - ded;
+  // a claim cannot be negative: if the deductible exceeds the damage, nothing is payable
+  const totalNet = totalBefore + vatAmt - ded;
+  const belowDed = totalNet < 0;
+  const totalAfter = Math.max(0, totalNet);
 
   // ── grouped by cat ──
   const grouped = useMemo(() => {
@@ -10025,7 +10028,14 @@ function App() {
       fontSize: 18,
       color: "#5ABF5A"
     }
-  }, fmt(totalAfter))))), tab === "report" && /*#__PURE__*/React.createElement("div", {
+  }, fmt(totalAfter)), belowDed && /*#__PURE__*/React.createElement("span", {
+    style: {
+      gridColumn: "1/-1",
+      color: "#E0A060",
+      fontSize: 12,
+      fontWeight: 600
+    }
+  }, `סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`)))), tab === "report" && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "20px 28px"
     }
@@ -10241,7 +10251,12 @@ function App() {
     label: "סה\"כ דרישת פיצוי כולל מע\"מ",
     val: fmtN(totalAfter),
     bold: true
-  }].map(({
+  }].concat(belowDed ? [{
+    label: `סכום הנזק (כולל מע"מ) נמוך מסכום ההשתתפות העצמית – לא קיימים תגמולי ביטוח לתשלום`,
+    val: "—",
+    bold: false,
+    red: true
+  }] : []).map(({
     label,
     val,
     bold,
