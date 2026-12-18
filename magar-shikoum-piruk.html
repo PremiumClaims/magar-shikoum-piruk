@@ -8763,7 +8763,25 @@ const CAT_LETTERS = {
   "מערכות מיזוג אוויר": "כא",
   "שיקום טיח, שפכטל וצבע": "כב",
   "שיקום נזקי אש": "כג",
-  "ניטרול פיח ושיקום נזקי אש": "כד"
+  "ניטרול פיח ושיקום נזקי אש": "כד",
+  "ריצוף קרמיקה ופורצלן לפי מידה": "כה",
+  "חיפוי קרמיקה קיר לפי מידה": "כו",
+  "פירוק ריצוף לפי מידה": "כז",
+  "חלונות אלומיניום לפי מידה": "כח",
+  "תריסים לפי מידה": "כט",
+  "מעקות לפי גובה": "ל",
+  "ייבוש מקצועי ובדיקות רטיבות": "לא",
+  "טיפול בעובש ורטיבות": "לב",
+  "שיקום קירות נזקי רטיבות": "לג",
+  "השלמות אינסטלציה לאחר נזקי מים": "לד",
+  "החלפת רכיבים פגועים נזקי מים": "לה",
+  "שיקום נזקי מים – אינסטלציה ופירוק": "לו",
+  "שיקום טיח ריצוף נגרות – נזקי מים": "לז",
+  "חיפויים, גינון ומומחים": "לח",
+  "ארונות נגרות ומדפים": "לט",
+  "תיקוני צבע ושפכטל": "מ",
+  "פירוק זהיר, התקנה חוזרת ועלויות נלוות": "מא",
+  "סיכוך גג ומבנה": "מב"
 };
 const fmt = n => n.toLocaleString("he-IL", {
   minimumFractionDigits: 0,
@@ -8977,7 +8995,10 @@ function App() {
   };
 
   // ── totals ──
-  const totalBefore = specRows.reduce((s, r) => s + r.qty * r.unitPrice, 0);
+  // rows with unit "%" (e.g. NZ-008 supervision) are a percentage of all other works before VAT
+  const worksBase = specRows.reduce((s, r) => r.unit === "%" ? s : s + r.qty * r.unitPrice, 0);
+  const rowAmt = r => r.unit === "%" ? worksBase * r.qty * r.unitPrice / 100 : r.qty * r.unitPrice;
+  const totalBefore = specRows.reduce((s, r) => s + rowAmt(r), 0);
   const vatAmt = totalBefore * (proj.vatRate / 100);
   const ded = parseFloat(proj.deductible) || 0;
   const totalAfter = totalBefore + vatAmt - ded;
@@ -9748,7 +9769,7 @@ function App() {
       marginTop: 6
     }
   }, "\u05D4\u05D5\u05E1\u05E3 \u05E1\u05E2\u05D9\u05E4\u05D9\u05DD \u05DE\u05D4\u05DE\u05D0\u05D2\u05E8 \u2190")) : Object.entries(grouped).map(([catName, rows]) => {
-    const catTotal = rows.reduce((s, r) => s + r.qty * r.unitPrice, 0);
+    const catTotal = rows.reduce((s, r) => s + rowAmt(r), 0);
     return /*#__PURE__*/React.createElement("div", {
       key: catName,
       style: {
@@ -9892,7 +9913,7 @@ function App() {
         color: "#C8EFC8",
         fontSize: 13
       }
-    }, fmt(row.qty * row.unitPrice)), /*#__PURE__*/React.createElement("td", {
+    }, fmt(rowAmt(row))), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "6px 4px",
         textAlign: "center"
@@ -10050,7 +10071,7 @@ function App() {
       color: "#666"
     }
   }, "\u05D0\u05D9\u05DF \u05E1\u05E2\u05D9\u05E4\u05D9\u05DD \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA") : /*#__PURE__*/React.createElement(React.Fragment, null, Object.entries(grouped).map(([catName, rows]) => {
-    const catTotal = rows.reduce((s, r) => s + r.qty * r.unitPrice, 0);
+    const catTotal = rows.reduce((s, r) => s + rowAmt(r), 0);
     const letter = CAT_LETTERS[catName] || "?";
     return /*#__PURE__*/React.createElement("div", {
       key: catName,
@@ -10131,14 +10152,14 @@ function App() {
         border: "1px solid #ddd",
         textAlign: "center"
       }
-    }, fmtN(row.unitPrice)), /*#__PURE__*/React.createElement("td", {
+    }, row.unit === "%" ? row.unitPrice + "%" : fmtN(row.unitPrice)), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "4px 7px",
         border: "1px solid #ddd",
         textAlign: "center",
         fontWeight: 700
       }
-    }, fmtN(row.qty * row.unitPrice)))), /*#__PURE__*/React.createElement("tr", {
+    }, fmtN(rowAmt(row))))), /*#__PURE__*/React.createElement("tr", {
       style: {
         background: "#e8f0e8",
         fontWeight: 700
@@ -10320,7 +10341,8 @@ function AddForm({
   const [price, setPrice] = useState(item.pRef);
   const [zone, setZone] = useState(item.zone);
   const [notes, setNotes] = useState(item.notes || "");
-  const total = qty * price;
+  const isPct = item.unit === "%";
+  const total = isPct ? 0 : qty * price;
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
@@ -10417,12 +10439,12 @@ function AddForm({
       fontSize: 18,
       color: "#5ABF5A"
     }
-  }, (qty * price).toLocaleString(), " \u20AA"), /*#__PURE__*/React.createElement("span", {
+  }, isPct ? (qty * price).toLocaleString() + "% \u05DE\u05E1\u05DB\u05D5\u05DD \u05D4\u05E2\u05D1\u05D5\u05D3\u05D5\u05EA" : (qty * price).toLocaleString() + " \u20AA"), /*#__PURE__*/React.createElement("span", {
     style: {
       color: "#4A7A4A",
       fontSize: 10
     }
-  }, "+ \u05DE\u05E2\"\u05DE: ", Math.round(total * 1.18).toLocaleString(), " \u20AA"))), /*#__PURE__*/React.createElement("div", {
+  }, isPct ? "\u05DE\u05D7\u05D5\u05E9\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA" : "+ \u05DE\u05E2\"\u05DE: " + Math.round(total * 1.18).toLocaleString() + " \u20AA"))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8

@@ -12,7 +12,7 @@ No build step, no modules. ~83% of the file is static price data.
 | 21–8731 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
 | 8732 | `VAT = 0.18` | Declared, **unused** (app uses `proj.vatRate`) |
 | 8733–8740 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
-| 8742–8767 | `CAT_LETTERS` | Chapter letter (א…כד) — 24 of 42 chapters |
+| 8742–8767 | `CAT_LETTERS` | Chapter letter (א…מב) — all 42 chapters |
 | 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
 | 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — 30 of 42 |
 | 8812–8850 | `CAT_REFS` | Chapter → related chapters (115 edges) — 37 of 42 |
@@ -102,11 +102,17 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 
 | # | Severity | Finding | Effect |
 |---|---|---|---|
-| 1 | High | `NZ-008` (management & supervision) has unit `%`, pRef 5, but totals compute `qty × unitPrice` | Adding it yields **₪5**, not 5% of works — supervision fee silently understated |
-| 2 | High | 18 of 42 chapters have no entry in `CAT_LETTERS` (all water-damage, "לפי מידה", roofing, carpentry, careful dismantling chapters) | Spec and printed report show chapter **"?"** and row refs **"?-1"** — unacceptable in a formal loss-assessment document |
+| 1 | ~~High~~ **Fixed** | `NZ-008` (management & supervision) has unit `%`, pRef 5, but totals compute `qty × unitPrice` | Adding it yields **₪5**, not 5% of works — supervision fee silently understated |
+| 2 | ~~High~~ **Fixed** | 18 of 42 chapters have no entry in `CAT_LETTERS` (all water-damage, "לפי מידה", roofing, carpentry, careful dismantling chapters) | Spec and printed report show chapter **"?"** and row refs **"?-1"** — unacceptable in a formal loss-assessment document |
 | 3 | Medium | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
 | 4 | Medium | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
 | 5 | Low | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
 | 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
 | 7 | Low | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
 | 8 | Note | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
+
+### Fix log
+
+- **#1** — `App` now computes `worksBase` (sum of all non-`%` rows, before VAT) and `rowAmt(row)`; a row with unit `%` is priced as `worksBase × qty × unitPrice / 100`. Used in the row totals, chapter subtotals and grand total of both the spec and report tabs. The report shows the rate as `5%`; `AddForm` shows "% of works – calculated in the bill" in place of a ₪ amount.
+- **#2** — The 18 missing chapters get letters כה … מב in database order (e.g. חיפויים, גינון ומומחים = לח, סיכוך גג ומבנה = מב).
+- Checked in headless Chromium: 10 m² × ₪215 + 2 × ₪1,000 + NZ-008 at 5% → NZ-008 = ₪208 (5% of ₪4,150), subtotal ₪4,358, VAT ₪784, less ₪800 deductible → ₪4,342. No "?" chapter labels; no page errors.
