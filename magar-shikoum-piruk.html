@@ -363,7 +363,7 @@ var React=window.React; var ReactDOM=window.ReactDOM;
 var useState=React.useState; var useMemo=React.useMemo;
 var useEffect=React.useEffect; var useRef=React.useRef;
 // ════════════════════════════════════════════════════════════
-//  DATABASE — 48 סעיפים, 8 קטגוריות
+//  DATABASE — 602 סעיפים, 42 פרקים
 //  מקורות: עוז בנייה, המקצוענים, מידרג, המשפצים בישראל,
 //           מחירון הדקל, shipozimil, my-renovations — מאי 2026
 // ════════════════════════════════════════════════════════════
@@ -9078,7 +9078,6 @@ const DB_ITEMS = [
   tags: ["ממד", "טיח", "שיקום", "רטיבות", "חדר ביטחון"],
   sc: "חבילות שיקום משולבות"
 }];
-const VAT = 0.18;
 const ALL_CATS = ["הכל", ...Array.from(new Set(DB_ITEMS.map(i => i.cat)))];
 // Sub-chapters: { [cat]: string[] }
 const SUB_CHAPTERS = {};
@@ -10757,13 +10756,15 @@ function App() {
   }, CAT_SHORT[ref] || ref, " \u2197"))), /*#__PURE__*/React.createElement(AddForm, {
     item: addModal,
     onAdd: addToSpec,
-    onCancel: () => setAddModal(null)
+    onCancel: () => setAddModal(null),
+    vatRate: proj.vatRate
   }))));
 }
 function AddForm({
   item,
   onAdd,
-  onCancel
+  onCancel,
+  vatRate
 }) {
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState(item.pRef);
@@ -10872,7 +10873,7 @@ function AddForm({
       color: "#4A7A4A",
       fontSize: 10
     }
-  }, isPct ? "\u05DE\u05D7\u05D5\u05E9\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA" : "+ \u05DE\u05E2\"\u05DE: " + Math.round(total * 1.18).toLocaleString() + " \u20AA"))), /*#__PURE__*/React.createElement("div", {
+  }, isPct ? "\u05DE\u05D7\u05D5\u05E9\u05D1 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05EA\u05D1 \u05D4\u05DB\u05DE\u05D5\u05D9\u05D5\u05EA" : "+ \u05DE\u05E2\"\u05DE: " + Math.round(total * (1 + (parseFloat(vatRate) || 0) / 100)).toLocaleString() + " \u20AA"))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8

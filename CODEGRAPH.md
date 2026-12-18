@@ -12,7 +12,7 @@ _Line numbers refer to the file as first uploaded; the fixes below have shifted 
 | 7–8 | React / ReactDOM 18.2 UMD — embedded in the file (MIT) | Runtime dependency; no internet needed |
 | 13–15 | Hook aliases | `useState`, `useMemo`, `useEffect`, `useRef` |
 | 21–8731 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
-| 8732 | `VAT = 0.18` | Declared, **unused** (app uses `proj.vatRate`) |
+| 8732 | ~~`VAT = 0.18`~~ | Removed; VAT comes only from `proj.vatRate` |
 | 8733–8740 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
 | 8742–8767 | `CAT_LETTERS` | Chapter letter (א…מב) — all 42 chapters |
 | 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
@@ -109,7 +109,7 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 | 3 | ~~Medium~~ **Fixed** | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
 | 4 | ~~Medium~~ **Fixed** | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
 | 5 | ~~Low~~ **Fixed** | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
-| 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
+| 6 | ~~Low~~ **Fixed** | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
 | 7 | ~~Low~~ **Fixed** | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
 | 8 | Note | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
 
@@ -124,3 +124,4 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - **#7** — React 18.2.0 and ReactDOM 18.2.0 production builds (MIT, licence headers kept) are now embedded in the HTML instead of loaded from cdnjs. They are the npm-published builds, checked against the registry checksum. The file grows from ~394 KB to ~543 KB. Checked with the browser fully offline: the app renders, adds an item, keeps it across a reload and produces the report with no errors.
 - **Fonts** — Heebo (SIL Open Font License 1.1) is embedded as five WOFF2 subsets (Hebrew, Latin, Latin-ext, math, symbols; ~95 KB, one variable-weight file each). The two Google Fonts requests are removed, as is Rubik, which was requested but never used. The file is now ~673 KB and makes no network requests. Checked offline: the interface renders in the embedded Heebo (previously it fell back to Liberation Serif), and the add → reload → report flow still works with no errors. The printed report keeps its Arial styling, as before.
 - **#5** — New rows get their id from `newSpecId()`: `crypto.randomUUID()` where available, otherwise time + a running counter + a random suffix. On load, `dedupeSpecIds()` gives a fresh id to any saved row whose id is missing or duplicated, which repairs bills saved by earlier versions. Checked with both generators: two saved rows sharing an id → deleting one leaves the other; two rows created in the same instant → distinct ids. On the previous version the same test deleted both rows and gave both new rows the same id.
+- **#6** — Removed the unused `const VAT = 0.18`; the header comment now reads "602 סעיפים, 42 פרקים". While doing so, the add-item form's VAT preview was found to use a fixed 18% (`× 1.18`). It now uses the project's VAT rate (`vatRate` passed from `App`). Checked: ₪200 item → preview ₪236 at 18%, ₪234 at 17%.
