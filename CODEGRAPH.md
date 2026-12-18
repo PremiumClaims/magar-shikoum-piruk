@@ -120,7 +120,7 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 | 5 | ~~Low~~ **Fixed** | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
 | 6 | ~~Low~~ **Fixed** | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
 | 7 | ~~Low~~ **Fixed** | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
-| 8 | Note | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
+| 8 | ~~Note~~ **Fixed** | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
 
 ### Fix log
 
@@ -134,3 +134,4 @@ specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► prin
 - **Fonts** — Heebo (SIL Open Font License 1.1) is embedded as five WOFF2 subsets (Hebrew, Latin, Latin-ext, math, symbols; ~95 KB, one variable-weight file each). The two Google Fonts requests are removed, as is Rubik, which was requested but never used. The file is now ~673 KB and makes no network requests. Checked offline: the interface renders in the embedded Heebo (previously it fell back to Liberation Serif), and the add → reload → report flow still works with no errors. The printed report keeps its Arial styling, as before.
 - **#5** — New rows get their id from `newSpecId()`: `crypto.randomUUID()` where available, otherwise time + a running counter + a random suffix. On load, `dedupeSpecIds()` gives a fresh id to any saved row whose id is missing or duplicated, which repairs bills saved by earlier versions. Checked with both generators: two saved rows sharing an id → deleting one leaves the other; two rows created in the same instant → distinct ids. On the previous version the same test deleted both rows and gave both new rows the same id.
 - **#6** — Removed the unused `const VAT = 0.18`; the header comment now reads "602 סעיפים, 42 פרקים". While doing so, the add-item form's VAT preview was found to use a fixed 18% (`× 1.18`). It now uses the project's VAT rate (`vatRate` passed from `App`). Checked: ₪200 item → preview ₪236 at 18%, ₪234 at 17%.
+- **#8** — Below the totals table, the printed report now states "ההשתתפות העצמית מנוכה מסכום הנזק כולל מע\"מ." whenever a deductible is entered (hidden when it is ₪0). The calculation is unchanged. Checked in headless Chromium: deductible ₪800 and ₪100,000 → line shown; ₪0 → line hidden; no page errors.
