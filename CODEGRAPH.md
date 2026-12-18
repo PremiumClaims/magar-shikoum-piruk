@@ -1,0 +1,112 @@
+# Code Graph — `magar-shikoum-piruk.html`
+
+Single-file React 18 (UMD, pre-compiled JSX → `React.createElement`), 10,446 lines / ~394 KB.
+No build step, no modules. ~83% of the file is static price data.
+
+## 1. File layout
+
+| Lines | Block | Role |
+|---|---|---|
+| 7–8 | React / ReactDOM 18.2 UMD (cdnjs) | Runtime dependency (needs internet) |
+| 13–15 | Hook aliases | `useState`, `useMemo`, `useEffect`, `useRef` |
+| 21–8731 | `DB_ITEMS` | **602 price items, 42 chapters (cat)** |
+| 8732 | `VAT = 0.18` | Declared, **unused** (app uses `proj.vatRate`) |
+| 8733–8740 | `ALL_CATS`, `SUB_CHAPTERS` | Derived from `DB_ITEMS` at load |
+| 8742–8767 | `CAT_LETTERS` | Chapter letter (א…כד) — 24 of 42 chapters |
+| 8768–8776 | `fmt`, `fmtN` | he-IL number / ₪ formatting |
+| 8778–8810 | `CAT_SHORT` | Short labels for cross-ref chips — 30 of 42 |
+| 8812–8850 | `CAT_REFS` | Chapter → related chapters (115 edges) — 37 of 42 |
+| 8855–8869 | `load` / `save` | Persistence via `window.storage` (Claude artifact API) |
+| 8872–10313 | `App` | Main component, 3 tabs |
+| 10314–10444 | `AddForm` | Modal form: qty / price / zone / notes |
+| 10445 | `createRoot(#root).render(App)` | Entry point |
+
+## 2. Dependency graph
+
+```mermaid
+flowchart TD
+  CDN[React 18 UMD - cdnjs] --> ENTRY[createRoot.render App]
+  ENTRY --> APP[App]
+
+  subgraph DATA[Static data layer]
+    DB[DB_ITEMS 602 items]
+    DB --> ALLC[ALL_CATS]
+    DB --> SUBC[SUB_CHAPTERS]
+    LET[CAT_LETTERS]
+    SHORT[CAT_SHORT]
+    REFS[CAT_REFS]
+    CC[CC colors - inside App]
+  end
+
+  subgraph STORE[Persistence]
+    LOAD[load key,def] --> WS[(window.storage)]
+    SAVE[save key,val] --> WS
+  end
+
+  subgraph STATE[App state]
+    S1[tab: db / spec / report]
+    S2[search, cat, subCat, sortK, sortD]
+    S3[specRows]
+    S4[proj header]
+    S5[addModal, editIdx, ready]
+  end
+
+  APP --> STATE
+  APP -- mount --> LOAD
+  S3 -- effect --> SAVE
+  S4 -- effect --> SAVE
+
+  S2 --> FILT[filtered useMemo]
+  DB --> FILT
+  S3 --> GRP[grouped useMemo by cat]
+  S3 --> TOT[totalBefore -> vatAmt -> minus deductible -> totalAfter]
+  S4 --> TOT
+
+  FILT --> TDB[Tab DB: price table]
+  ALLC --> TDB
+  SUBC --> TDB
+  REFS --> TDB
+  SHORT --> TDB
+  CC --> TDB
+  TDB -- click add --> MOD[addModal -> AddForm]
+  MOD -- addToSpec --> S3
+
+  GRP --> TSPEC[Tab SPEC: bill of quantities]
+  LET --> TSPEC
+  TOT --> TSPEC
+  TSPEC -- updateRow / removeRow / addCustomRow / clearSpec --> S3
+
+  GRP --> TREP[Tab REPORT: printable]
+  LET --> TREP
+  TOT --> TREP
+  TREP --> PRINT[window.print]
+```
+
+## 3. Data flow (claim workflow)
+
+```
+DB_ITEMS ─filter/sort─► DB tab ─► AddForm(qty, price=pRef, zone, notes)
+     └────────────────────────────────► addToSpec ─► specRows ─► window.storage
+specRows ─group by cat─► SPEC tab (editable) ─► REPORT tab ─► print / PDF
+Σ qty×unitPrice → + VAT(proj.vatRate) → − deductible → totalAfter
+```
+
+## 4. Data profile
+
+- 602 items, 0 duplicate IDs, 0 missing required fields, 0 `pMin ≤ pRef ≤ pMax` violations.
+- Units: יח' 243 · מ"ר 190 · מ' 80 · עבודה 35 · other 54 (בדיקה, יום, חודש, טון, % …).
+- Sources: "מחירי שוק 2025" 330 (55%), עוז בנייה 54, חברות שיקום 24, מחירון דקל 23, claim 250012243804 19.
+- Largest chapters: טיח/שפכטל/צבע 48 · שיקום חשמל 44 · שיקום נזקי אש 43 · אלומיניום 42.
+
+## 5. Findings
+
+| # | Severity | Finding | Effect |
+|---|---|---|---|
+| 1 | High | `NZ-008` (management & supervision) has unit `%`, pRef 5, but totals compute `qty × unitPrice` | Adding it yields **₪5**, not 5% of works — supervision fee silently understated |
+| 2 | High | 18 of 42 chapters have no entry in `CAT_LETTERS` (all water-damage, "לפי מידה", roofing, carpentry, careful dismantling chapters) | Spec and printed report show chapter **"?"** and row refs **"?-1"** — unacceptable in a formal loss-assessment document |
+| 3 | Medium | `window.storage` exists only inside the Claude artifact runtime; `load`/`save` swallow errors | Opened as a plain HTML file, the spec is **not persisted** — refresh loses the work with no warning |
+| 4 | Medium | 12 chapters missing from `CAT_SHORT`, 5 from `CAT_REFS` (water-damage group) | Cross-ref chips fall back to long names; 5 chapters show no related chapters |
+| 5 | Low | `specId = Date.now()+""` | Two rows created in the same millisecond collide (edit/delete hits both) |
+| 6 | Low | `const VAT = 0.18` unused; header comment says "48 items, 8 categories" | Stale/dead code, misleading documentation |
+| 7 | Low | React loaded from cdnjs | Offline use (site inspection without signal) fails to render |
+| 8 | Note | Deductible subtracted after VAT on the gross amount | Consistent with common practice, but should be stated explicitly in the report wording |
